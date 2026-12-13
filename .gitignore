@@ -1,0 +1,5 @@
+__pycache__/
+chemcache/
+.DS_Store
+dist/
+.env*
