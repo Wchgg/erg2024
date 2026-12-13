@@ -1,0 +1,42 @@
+name: Verify ERG 2024 and deploy Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: erg-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install PyMuPDF==1.26.6
+      - run: python verify.py
+      - run: node --check site/app.js && node --check site/local.js && node --check site/sw.js
+      - run: node audit.cjs
+      - run: |
+          mkdir dist
+          cp -R site/. dist/
+          sed -i "s/erg2024-v4/erg2024-${GITHUB_SHA}/" dist/sw.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
